@@ -187,12 +187,12 @@ class AppUser {
   final DateTime createdAt;
   final String? createdBy;
 
-  AppUser copyWith({bool? isActive, String? password, String? name, String? phone}) {
+  AppUser copyWith({bool? isActive, String? password, String? name, String? phone, String? email}) {
     return AppUser(
       id: id,
       clinicId: clinicId,
       name: name ?? this.name,
-      email: email,
+      email: email ?? this.email,
       phone: phone ?? this.phone,
       password: password ?? this.password,
       role: role,

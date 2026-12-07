@@ -6,6 +6,7 @@ import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../models.dart';
 import '../../state/providers.dart';
+import '../../widgets/credentials_dialog.dart';
 import '../../widgets/ui.dart';
 
 class ClinicDetailPage extends ConsumerWidget {
@@ -85,9 +86,19 @@ class ClinicDetailPage extends ConsumerWidget {
                     contentPadding: EdgeInsets.zero,
                     title: Text(loginIds(admin)),
                     subtitle: Text('Password: ${admin.password}'),
-                    trailing: IconButton(
-                      icon: const Icon(Icons.copy),
-                      onPressed: () => copyText(context, shareCredentials(admin), 'Credentials'),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          tooltip: 'Change credentials',
+                          icon: const Icon(Icons.manage_accounts_outlined),
+                          onPressed: () => showEditCredentialsDialog(context, ref, admin),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.copy),
+                          onPressed: () => copyText(context, shareCredentials(admin), 'Credentials'),
+                        ),
+                      ],
                     ),
                   ),
               ],

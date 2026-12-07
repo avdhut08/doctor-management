@@ -59,6 +59,42 @@ void main() {
     expect(store.currentUser?.id, staff.id);
   });
 
+  test('doctor can change credentials of a profile they created', () async {
+    final store = ClinicStore();
+    await store.hydrate();
+    store.login('doctor@sunrise.clinic', 'Doctor@123');
+    store.updateCredentials(
+      userId: 'user-sunrise-compounder',
+      name: 'Ramesh Patil',
+      email: 'ramesh.new@sunrise.clinic',
+      phone: '9844444444',
+      password: 'NewStaff1',
+    );
+    store.logout();
+    store.login('ramesh.new@sunrise.clinic', 'NewStaff1');
+    expect(store.currentUser?.id, 'user-sunrise-compounder');
+    store.logout();
+    expect(
+      () => store.login('compounder@sunrise.clinic', 'Staff@123'),
+      throwsA(isA<AppException>()),
+    );
+  });
+
+  test('doctor cannot change clinic admin credentials', () async {
+    final store = ClinicStore();
+    await store.hydrate();
+    store.login('doctor@sunrise.clinic', 'Doctor@123');
+    expect(
+      () => store.updateCredentials(
+        userId: 'user-sunrise-admin',
+        email: 'hacked@sunrise.clinic',
+        phone: '9811111111',
+        password: 'HackedPass1',
+      ),
+      throwsA(isA<AppException>()),
+    );
+  });
+
   test('cannot create staff without email and phone', () async {
     final store = ClinicStore();
     await store.hydrate();

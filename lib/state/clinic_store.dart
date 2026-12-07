@@ -283,6 +283,58 @@ class ClinicStore extends ChangeNotifier {
     _commit();
   }
 
+  bool canEditCredentials(AppUser target) {
+    final me = currentUser;
+    if (me == null) return false;
+    if (target.role == UserRole.superAdmin) return false;
+    if (me.role == UserRole.superAdmin) {
+      return target.role == UserRole.clinicAdmin;
+    }
+    if (target.clinicId != me.clinicId) return false;
+    if (me.role == UserRole.clinicAdmin) return true;
+    if (me.role == UserRole.doctor) {
+      return target.createdBy == me.id || target.id == me.id;
+    }
+    return false;
+  }
+
+  AppUser updateCredentials({
+    required String userId,
+    String? name,
+    required String email,
+    required String phone,
+    String? password,
+  }) {
+    final target = userById(userId);
+    if (target == null) throw const AppException('User not found.');
+    if (!canEditCredentials(target)) {
+      throw const AppException('You cannot change this account.');
+    }
+    final loginEmail = email.trim().toLowerCase();
+    final loginPhone = _digits(phone);
+    _requireLoginIdentity(email: loginEmail, phone: loginPhone);
+    if (password != null && password.trim().isNotEmpty) {
+      _requirePassword(password);
+    }
+    _assertLoginAvailable(email: loginEmail, phone: loginPhone, exceptUserId: userId);
+    final nextPassword =
+        (password == null || password.trim().isEmpty) ? target.password : password.trim();
+    users = [
+      for (final u in users)
+        if (u.id == userId)
+          u.copyWith(
+            name: (name == null || name.trim().isEmpty) ? u.name : name.trim(),
+            email: loginEmail,
+            phone: loginPhone,
+            password: nextPassword,
+          )
+        else
+          u,
+    ];
+    _commit();
+    return userById(userId)!;
+  }
+
   AppUser createStaff({
     required String name,
     required String email,

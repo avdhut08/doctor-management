@@ -5,6 +5,7 @@ import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../models.dart';
 import '../../state/providers.dart';
+import '../../widgets/credentials_dialog.dart';
 import '../../widgets/ui.dart';
 
 class StaffPage extends ConsumerStatefulWidget {
@@ -128,6 +129,12 @@ class _StaffPageState extends ConsumerState<StaffPage> {
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      if (store.canEditCredentials(user))
+                        IconButton(
+                          tooltip: 'Change credentials',
+                          onPressed: () => showEditCredentialsDialog(context, ref, user),
+                          icon: const Icon(Icons.manage_accounts_outlined),
+                        ),
                       StatusPill(label: user.isActive ? 'Active' : 'Inactive', ok: user.isActive),
                       if (store.currentUser?.role == UserRole.clinicAdmin && user.role != UserRole.clinicAdmin)
                         Switch(

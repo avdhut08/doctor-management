@@ -18,13 +18,20 @@ flutter run                    # iOS / Android simulator
 
 ## Deploy web to Vercel
 
-Vercel does not compile Flutter. Build the static web bundle, then deploy `build/web`.
+Keep **Root Directory** as the repo root (`.`). In Vercel project settings:
+
+- Framework Preset: **Other**
+- Build Command: `bash vercel-build.sh`
+- Output Directory: `build/web`
+- Install Command: `echo Skipping npm install`
+
+Turn **off** “Override” on those fields so `vercel.json` is used. A 404 / “This page doesn’t exist” means Vercel served the source instead of `build/web`.
+
+The first deploy clones the Flutter SDK and can take several minutes. Then Redeploy.
+
+Local alternative:
 
 ```bash
 flutter build web --release --base-href /
 npx vercel deploy build/web --prod
 ```
-
-Or push to GitHub and use `.github/workflows/deploy-web.yml` (set `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`).
-
-`vercel.json` rewrites unknown paths to `index.html` so Flutter deep links work.

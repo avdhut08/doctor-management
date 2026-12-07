@@ -10,6 +10,7 @@ Platform operator. Not tied to a clinic.
 
 - Create a clinic with full details (name, legal/registration number, address, city, state, pincode, phone, email).
 - Create the clinic Admin account in the same flow. **Login is email or phone number plus password** — SuperAdmin must set a password and at least one of email or phone, then share those credentials with the clinic admin.
+- Change login credentials of existing clinic admins.
 - Configure which features that clinic may use: Inventory, Appointments, Prescriptions, Patient history, Staff management.
 - Activate or deactivate a clinic. A deactivated clinic cannot log in.
 - Activate or deactivate a clinic Admin account independently of the clinic.
@@ -19,6 +20,7 @@ Platform operator. Not tied to a clinic.
 Belongs to one clinic. Account is created by clinic Admin (seeded on a demo clinic).
 
 - Create employee profiles: Compounder, Assistant Doctor, or other staff assigned by the doctor/admin.
+- Change login credentials (email, phone, password) of employee profiles they created.
 - Diagnose a patient: record disease, remedies, and clinical notes.
 - Prescribe medicine from clinic inventory (quantity decremented) **or** from an external medical store (inventory unchanged).
 - Cannot prescribe from inventory when the item is out of stock; must use medical store or another item.
@@ -52,6 +54,7 @@ Clinic operator created by SuperAdmin.
 
 - Activate/deactivate clinic staff (not the SuperAdmin).
 - Create doctors and staff.
+- Change login credentials of clinic staff and doctors.
 - See clinic dashboard, patients, appointments, inventory (if enabled).
 
 ## Roles

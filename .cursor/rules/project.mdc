@@ -10,6 +10,7 @@ alwaysApply: true
 - Roles: SuperAdmin (platform), ClinicAdmin, Doctor, AssistantDoctor, Compounder, Staff. Tenant isolation is mandatory — clinic users never see another clinic’s data.
 - SuperAdmin creates clinics + clinic admin credentials, toggles clinic feature flags, and activates/deactivates clinics and clinic admins.
 - Users sign in with email or 10-digit phone plus password. Creating an account requires a password and at least one of email or phone.
+- Clinic Admin can change credentials of clinic staff. Doctors can change credentials of profiles they created. SuperAdmin can change clinic admin credentials.
 - Patients register by mobile number via Compounder or other assigned staff. They do not self-register in v1.
 - Prescribing from inventory must decrement stock. Medical-store source must not. Show low-stock alerts when quantity <= minStock.
 - Hide and reject disabled clinic features (inventory, appointments, prescriptions, patientHistory, staffManagement).

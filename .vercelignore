@@ -1,0 +1,7 @@
+android/
+ios/
+.dart_tool/
+.idea/
+test/
+build/
+.git/
