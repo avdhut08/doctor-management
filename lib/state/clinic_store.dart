@@ -153,17 +153,10 @@ class ClinicStore extends ChangeNotifier {
     await _commit();
   }
 
-  void login(String email, String password) {
-    final normalized = email.trim().toLowerCase();
-    AppUser? match;
-    for (final u in users) {
-      if (u.email.toLowerCase() == normalized) {
-        match = u;
-        break;
-      }
-    }
+  void login(String identifier, String password) {
+    final match = _userByLogin(identifier);
     if (match == null || match.password != password) {
-      throw const AppException('Email or password is incorrect.');
+      throw const AppException('Email, phone, or password is incorrect.');
     }
     if (!match.isActive) {
       throw const AppException('This account is deactivated. Contact SuperAdmin or your clinic admin.');
@@ -195,20 +188,20 @@ class ClinicStore extends ChangeNotifier {
     required String adminName,
     required String adminEmail,
     required String adminPhone,
-    String? adminPassword,
+    required String adminPassword,
     required FeatureFlags features,
   }) {
     _requireSuperAdmin();
+    final loginEmail = adminEmail.trim().toLowerCase();
+    final loginPhone = _digits(adminPhone);
+    _requireLoginIdentity(email: loginEmail, phone: loginPhone);
+    _requirePassword(adminPassword);
     if (clinics.any((c) => c.email.toLowerCase() == email.trim().toLowerCase())) {
       throw const AppException('A clinic with this email already exists.');
     }
-    if (users.any((u) => u.email.toLowerCase() == adminEmail.trim().toLowerCase())) {
-      throw const AppException('An account with this admin email already exists.');
-    }
+    _assertLoginAvailable(email: loginEmail, phone: loginPhone);
     final clinicId = _uuid.v4();
-    final password = (adminPassword == null || adminPassword.isEmpty)
-        ? _generatedPassword(name)
-        : adminPassword;
+    final password = adminPassword.trim();
     final clinic = Clinic(
       id: clinicId,
       name: name.trim(),
@@ -227,8 +220,8 @@ class ClinicStore extends ChangeNotifier {
       id: _uuid.v4(),
       clinicId: clinicId,
       name: adminName.trim(),
-      email: adminEmail.trim().toLowerCase(),
-      phone: adminPhone.trim(),
+      email: loginEmail,
+      phone: loginPhone,
       password: password,
       role: UserRole.clinicAdmin,
       isActive: true,
@@ -306,16 +299,18 @@ class ClinicStore extends ChangeNotifier {
     if (currentUser!.role == UserRole.doctor && role == UserRole.clinicAdmin) {
       throw const AppException('Doctors cannot create clinic admins.');
     }
-    if (users.any((u) => u.email.toLowerCase() == email.trim().toLowerCase())) {
-      throw const AppException('An account with this email already exists.');
-    }
+    final loginEmail = email.trim().toLowerCase();
+    final loginPhone = _digits(phone);
+    _requireLoginIdentity(email: loginEmail, phone: loginPhone);
+    _requirePassword(password);
+    _assertLoginAvailable(email: loginEmail, phone: loginPhone);
     final user = AppUser(
       id: _uuid.v4(),
       clinicId: currentUser!.clinicId,
       name: name.trim(),
-      email: email.trim().toLowerCase(),
-      phone: phone.trim(),
-      password: password,
+      email: loginEmail,
+      phone: loginPhone,
+      password: password.trim(),
       role: role,
       isActive: true,
       createdAt: DateTime.now(),
@@ -517,10 +512,64 @@ class ClinicStore extends ChangeNotifier {
     }
   }
 
-  String _generatedPassword(String clinicName) {
-    final token = _uuid.v4().replaceAll('-', '').substring(0, 6);
-    final slug = clinicName.split(RegExp(r'\s+')).first.replaceAll(RegExp(r'[^A-Za-z0-9]'), '');
-    return '${slug.isEmpty ? 'Clinic' : slug}-Adm-$token';
+  String _digits(String raw) => raw.replaceAll(RegExp(r'\D'), '');
+
+  String _phoneKey(String raw) {
+    final d = _digits(raw);
+    if (d.length >= 10) return d.substring(d.length - 10);
+    return d;
+  }
+
+  AppUser? _userByLogin(String identifier) {
+    final raw = identifier.trim();
+    if (raw.isEmpty) return null;
+    if (raw.contains('@')) {
+      final email = raw.toLowerCase();
+      for (final u in users) {
+        if (u.email.isNotEmpty && u.email.toLowerCase() == email) return u;
+      }
+      return null;
+    }
+    final key = _phoneKey(raw);
+    if (key.length != 10) return null;
+    for (final u in users) {
+      if (u.phone.isNotEmpty && _phoneKey(u.phone) == key) return u;
+    }
+    return null;
+  }
+
+  void _requireLoginIdentity({required String email, required String phone}) {
+    if (email.isEmpty && phone.isEmpty) {
+      throw const AppException('Enter a login email or a 10-digit phone number.');
+    }
+    if (email.isNotEmpty && !email.contains('@')) {
+      throw const AppException('Enter a valid login email.');
+    }
+    if (phone.isNotEmpty && _phoneKey(phone).length != 10) {
+      throw const AppException('Enter a 10-digit login phone number.');
+    }
+  }
+
+  void _requirePassword(String password) {
+    if (password.trim().isEmpty) {
+      throw const AppException('Password is required.');
+    }
+    if (password.trim().length < 8) {
+      throw const AppException('Password must be at least 8 characters.');
+    }
+  }
+
+  void _assertLoginAvailable({required String email, required String phone, String? exceptUserId}) {
+    if (email.isNotEmpty &&
+        users.any((u) => u.id != exceptUserId && u.email.isNotEmpty && u.email.toLowerCase() == email)) {
+      throw const AppException('An account with this email already exists.');
+    }
+    if (phone.isNotEmpty) {
+      final key = _phoneKey(phone);
+      if (users.any((u) => u.id != exceptUserId && u.phone.isNotEmpty && _phoneKey(u.phone) == key)) {
+        throw const AppException('An account with this phone number already exists.');
+      }
+    }
   }
 
   Map<String, dynamic> _toJson() => {

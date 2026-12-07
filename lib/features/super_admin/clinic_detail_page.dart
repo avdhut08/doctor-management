@@ -77,21 +77,17 @@ class ClinicDetailPage extends ConsumerWidget {
                 const Text('Share admin credentials', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                 const SizedBox(height: 8),
                 const Text(
-                  'Password is the one issued at creation (demo stores it so SuperAdmin can resend).',
+                  'The clinic admin can sign in with email or phone, plus this password.',
                   style: TextStyle(color: AppColors.muted),
                 ),
                 for (final admin in admins)
                   ListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: Text(admin.email),
+                    title: Text(loginIds(admin)),
                     subtitle: Text('Password: ${admin.password}'),
                     trailing: IconButton(
                       icon: const Icon(Icons.copy),
-                      onPressed: () => copyText(
-                        context,
-                        'Email: ${admin.email}\nPassword: ${admin.password}',
-                        'Credentials',
-                      ),
+                      onPressed: () => copyText(context, shareCredentials(admin), 'Credentials'),
                     ),
                   ),
               ],

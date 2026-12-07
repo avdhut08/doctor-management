@@ -55,12 +55,16 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             children: [
               const Text('Sign in', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
               const SizedBox(height: 6),
-              const Text('Use a clinic account or the platform SuperAdmin.', style: TextStyle(color: AppColors.muted)),
+              const Text('Sign in with email or phone number, plus password.', style: TextStyle(color: AppColors.muted)),
               const SizedBox(height: 24),
               TextField(
                 controller: email,
                 keyboardType: TextInputType.emailAddress,
-                decoration: const InputDecoration(labelText: 'Email', prefixIcon: Icon(Icons.mail_outline)),
+                textInputAction: TextInputAction.next,
+                decoration: const InputDecoration(
+                  labelText: 'Email or phone number',
+                  prefixIcon: Icon(Icons.person_outline),
+                ),
               ),
               const SizedBox(height: 12),
               TextField(

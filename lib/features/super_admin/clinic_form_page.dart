@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../models.dart';
 import '../../state/providers.dart';
@@ -27,8 +28,11 @@ class _ClinicFormPageState extends ConsumerState<ClinicFormPage> {
   final adminName = TextEditingController();
   final adminEmail = TextEditingController();
   final adminPhone = TextEditingController();
+  final adminPassword = TextEditingController();
+  final adminPasswordConfirm = TextEditingController();
   FeatureFlags flags = const FeatureFlags();
   bool saving = false;
+  bool obscurePassword = true;
 
   @override
   void dispose() {
@@ -43,6 +47,8 @@ class _ClinicFormPageState extends ConsumerState<ClinicFormPage> {
     adminName.dispose();
     adminEmail.dispose();
     adminPhone.dispose();
+    adminPassword.dispose();
+    adminPasswordConfirm.dispose();
     super.dispose();
   }
 
@@ -62,6 +68,7 @@ class _ClinicFormPageState extends ConsumerState<ClinicFormPage> {
             adminName: adminName.text,
             adminEmail: adminEmail.text,
             adminPhone: adminPhone.text,
+            adminPassword: adminPassword.text,
             features: flags,
           );
       if (!mounted) return;
@@ -75,8 +82,7 @@ class _ClinicFormPageState extends ConsumerState<ClinicFormPage> {
             children: [
               Text('${created.clinic.name} is live. Send these to ${created.admin.name}.'),
               const SizedBox(height: 12),
-              SelectableText('Email: ${created.admin.email}'),
-              SelectableText('Password: ${created.password}'),
+              SelectableText(shareCredentials(created.admin, password: created.password)),
             ],
           ),
           actions: [
@@ -84,7 +90,7 @@ class _ClinicFormPageState extends ConsumerState<ClinicFormPage> {
               onPressed: () {
                 copyText(
                   context,
-                  'Clinic: ${created.clinic.name}\nEmail: ${created.admin.email}\nPassword: ${created.password}',
+                  'Clinic: ${created.clinic.name}\n${shareCredentials(created.admin, password: created.password)}',
                   'Credentials',
                 );
               },
@@ -144,16 +150,60 @@ class _ClinicFormPageState extends ConsumerState<ClinicFormPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Clinic admin', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                  const Text('Clinic admin login', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                   const SizedBox(height: 8),
                   const Text(
-                    'Credentials are generated after save so you can share them with the admin.',
+                    'Password is required. Provide email, phone, or both — the admin can sign in with either.',
                     style: TextStyle(color: AppColors.muted),
                   ),
                   const SizedBox(height: 16),
                   _field(adminName, 'Admin full name'),
-                  _field(adminEmail, 'Admin email'),
-                  _field(adminPhone, 'Admin phone'),
+                  _field(adminEmail, 'Login email (or leave blank if using phone)', keyboard: TextInputType.emailAddress, validator: (v) {
+                    final email = v?.trim() ?? '';
+                    final phone = adminPhone.text.replaceAll(RegExp(r'\D'), '');
+                    if (email.isEmpty && phone.isEmpty) return 'Email or phone is required';
+                    if (email.isNotEmpty && !email.contains('@')) return 'Enter a valid email';
+                    return null;
+                  }),
+                  _field(adminPhone, 'Login phone (or leave blank if using email)', keyboard: TextInputType.phone, validator: (v) {
+                    final phone = (v ?? '').replaceAll(RegExp(r'\D'), '');
+                    final email = adminEmail.text.trim();
+                    if (email.isEmpty && phone.isEmpty) return 'Email or phone is required';
+                    if (phone.isNotEmpty && phone.length != 10) return 'Enter a 10-digit phone';
+                    return null;
+                  }),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: TextFormField(
+                      controller: adminPassword,
+                      obscureText: obscurePassword,
+                      decoration: InputDecoration(
+                        labelText: 'Admin login password',
+                        suffixIcon: IconButton(
+                          onPressed: () => setState(() => obscurePassword = !obscurePassword),
+                          icon: Icon(obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                        ),
+                      ),
+                      validator: (v) {
+                        if (v == null || v.trim().isEmpty) return 'Required';
+                        if (v.trim().length < 8) return 'At least 8 characters';
+                        return null;
+                      },
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: TextFormField(
+                      controller: adminPasswordConfirm,
+                      obscureText: obscurePassword,
+                      decoration: const InputDecoration(labelText: 'Confirm password'),
+                      validator: (v) {
+                        if (v == null || v.trim().isEmpty) return 'Required';
+                        if (v != adminPassword.text) return 'Passwords do not match';
+                        return null;
+                      },
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -210,13 +260,19 @@ class _ClinicFormPageState extends ConsumerState<ClinicFormPage> {
     );
   }
 
-  Widget _field(TextEditingController c, String label) {
+  Widget _field(
+    TextEditingController c,
+    String label, {
+    TextInputType? keyboard,
+    String? Function(String?)? validator,
+  }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: TextFormField(
         controller: c,
+        keyboardType: keyboard,
         decoration: InputDecoration(labelText: label),
-        validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
+        validator: validator ?? (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
       ),
     );
   }

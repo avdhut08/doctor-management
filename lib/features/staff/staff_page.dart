@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/format.dart';
+import '../../core/theme.dart';
 import '../../models.dart';
 import '../../state/providers.dart';
 import '../../widgets/ui.dart';
@@ -43,7 +44,7 @@ class _StaffPageState extends ConsumerState<StaffPage> {
       phone.clear();
       password.clear();
       if (!mounted) return;
-      showSnack(context, '${user.name} created. Share ${user.email} / ${user.password}');
+      showSnack(context, '${user.name} created. Share ${shareCredentials(user)}');
     } on AppException catch (e) {
       showSnack(context, e.message, error: true);
     }
@@ -77,14 +78,31 @@ class _StaffPageState extends ConsumerState<StaffPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text('Create employee', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                const SizedBox(height: 8),
+                const Text(
+                  'Password is required. Email or phone (or both) is used as login.',
+                  style: TextStyle(color: AppColors.muted, fontSize: 13),
+                ),
                 const SizedBox(height: 12),
                 TextField(controller: name, decoration: const InputDecoration(labelText: 'Full name')),
                 const SizedBox(height: 12),
-                TextField(controller: email, decoration: const InputDecoration(labelText: 'Email (login)')),
+                TextField(
+                  controller: email,
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: const InputDecoration(labelText: 'Login email (optional if phone is set)'),
+                ),
                 const SizedBox(height: 12),
-                TextField(controller: phone, decoration: const InputDecoration(labelText: 'Phone')),
+                TextField(
+                  controller: phone,
+                  keyboardType: TextInputType.phone,
+                  decoration: const InputDecoration(labelText: 'Login phone (optional if email is set)'),
+                ),
                 const SizedBox(height: 12),
-                TextField(controller: password, decoration: const InputDecoration(labelText: 'Temporary password')),
+                TextField(
+                  controller: password,
+                  obscureText: true,
+                  decoration: const InputDecoration(labelText: 'Password (required)'),
+                ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<UserRole>(
                   value: role,
@@ -106,7 +124,7 @@ class _StaffPageState extends ConsumerState<StaffPage> {
                 ListTile(
                   leading: CircleAvatar(child: Text(initials(user.name))),
                   title: Text(user.name),
-                  subtitle: Text('${roleLabel(user.role)} · ${user.email}'),
+                  subtitle: Text('${roleLabel(user.role)} · ${loginIds(user)}'),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [

@@ -27,16 +27,76 @@ void main() {
       adminName: 'Meera Shah',
       adminEmail: 'admin@lakeview.care',
       adminPhone: '9000000001',
+      adminPassword: 'Lakeview@123',
       features: const FeatureFlags(inventory: false),
     );
 
     expect(created.admin.role, UserRole.clinicAdmin);
-    expect(created.password.isNotEmpty, isTrue);
+    expect(created.password, 'Lakeview@123');
     expect(created.clinic.features.inventory, isFalse);
 
     store.logout();
-    store.login('admin@lakeview.care', created.password);
+    store.login('admin@lakeview.care', 'Lakeview@123');
     expect(store.flags.inventory, isFalse);
+    store.logout();
+    store.login('9000000001', 'Lakeview@123');
+    expect(store.currentUser?.email, 'admin@lakeview.care');
+  });
+
+  test('staff can be created with phone-only login', () async {
+    final store = ClinicStore();
+    await store.hydrate();
+    store.login('doctor@sunrise.clinic', 'Doctor@123');
+    final staff = store.createStaff(
+      name: 'Phone Staff',
+      email: '',
+      phone: '9876501234',
+      password: 'StaffPass1',
+      role: UserRole.compounder,
+    );
+    store.logout();
+    store.login('9876501234', 'StaffPass1');
+    expect(store.currentUser?.id, staff.id);
+  });
+
+  test('cannot create staff without email and phone', () async {
+    final store = ClinicStore();
+    await store.hydrate();
+    store.login('doctor@sunrise.clinic', 'Doctor@123');
+    expect(
+      () => store.createStaff(
+        name: 'Nobody',
+        email: '',
+        phone: '',
+        password: 'StaffPass1',
+        role: UserRole.staff,
+      ),
+      throwsA(isA<AppException>()),
+    );
+  });
+
+  test('SuperAdmin cannot create a clinic without admin password', () async {
+    final store = ClinicStore();
+    await store.hydrate();
+    store.login('superadmin@clinicos.app', 'SuperAdmin@123');
+    expect(
+      () => store.createClinic(
+        name: 'No Password Clinic',
+        registrationNumber: 'MH-000',
+        phone: '02000000000',
+        email: 'desk@nopass.clinic',
+        address: '1 Road',
+        city: 'Pune',
+        state: 'Maharashtra',
+        pincode: '411001',
+        adminName: 'Admin',
+        adminEmail: 'admin@nopass.clinic',
+        adminPhone: '9000000002',
+        adminPassword: '',
+        features: const FeatureFlags(),
+      ),
+      throwsA(isA<AppException>()),
+    );
   });
 
   test('deactivated clinic cannot sign in', () async {

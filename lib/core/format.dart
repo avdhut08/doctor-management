@@ -69,6 +69,22 @@ String sourceLabel(PrescriptionSource source) {
   }
 }
 
+String loginIds(AppUser user) {
+  final parts = <String>[
+    if (user.email.isNotEmpty) user.email,
+    if (user.phone.isNotEmpty) user.phone,
+  ];
+  return parts.isEmpty ? 'No login' : parts.join(' · ');
+}
+
+String shareCredentials(AppUser user, {String? password}) {
+  final buf = StringBuffer();
+  if (user.email.isNotEmpty) buf.writeln('Email: ${user.email}');
+  if (user.phone.isNotEmpty) buf.writeln('Phone: ${user.phone}');
+  buf.writeln('Password: ${password ?? user.password}');
+  return buf.toString().trim();
+}
+
 String initials(String name) {
   final parts = name.trim().split(RegExp(r'\s+'));
   if (parts.isEmpty) return '?';

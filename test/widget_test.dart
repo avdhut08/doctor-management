@@ -26,6 +26,7 @@ void main() {
   testWidgets('login screen has no published credentials', (tester) async {
     await _launch(tester);
     expect(find.text('Sign in'), findsOneWidget);
+    expect(find.text('Email or phone number'), findsOneWidget);
     expect(find.text('Demo credentials'), findsNothing);
     expect(find.text('SuperAdmin'), findsNothing);
     expect(find.textContaining('@sunrise.clinic'), findsNothing);
@@ -42,6 +43,13 @@ void main() {
     expect(find.text('Features'), findsOneWidget);
     expect(find.text('Share admin credentials'), findsOneWidget);
     expect(find.text('admin@sunrise.clinic'), findsWidgets);
+  });
+
+  testWidgets('Doctor can sign in with phone number', (tester) async {
+    await _launch(tester);
+    await _signIn(tester, '9822222222', 'Doctor@123');
+    expect(find.textContaining('Sunrise Clinic'), findsWidgets);
+    expect(find.text('Diagnose & prescribe'), findsOneWidget);
   });
 
   testWidgets('Doctor sees low-stock alert and diagnose action', (tester) async {

@@ -9,7 +9,7 @@ Multi-clinic doctor management system. One SuperAdmin platform provisions clinic
 Platform operator. Not tied to a clinic.
 
 - Create a clinic with full details (name, legal/registration number, address, city, state, pincode, phone, email).
-- Create the clinic Admin account in the same flow and share credentials (email + temporary password).
+- Create the clinic Admin account in the same flow. **Login is email or phone number plus password** — SuperAdmin must set a password and at least one of email or phone, then share those credentials with the clinic admin.
 - Configure which features that clinic may use: Inventory, Appointments, Prescriptions, Patient history, Staff management.
 - Activate or deactivate a clinic. A deactivated clinic cannot log in.
 - Activate or deactivate a clinic Admin account independently of the clinic.
@@ -79,6 +79,12 @@ Disabled features are hidden in navigation and rejected in the store.
 
 - Clinic `active` / `inactive` — inactive clinic blocks every user in that clinic.
 - User `active` / `inactive` — inactive user cannot log in.
+
+## Authentication
+
+- Staff and clinic admins sign in with **email or 10-digit phone** plus password.
+- When SuperAdmin or a doctor/admin creates an account, password is required and at least one of email or phone is required.
+- Email (if set) is unique across users. Phone (if set) is unique across users.
 
 ## Data rules
 
