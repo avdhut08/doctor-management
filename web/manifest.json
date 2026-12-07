@@ -1,0 +1,35 @@
+{
+  "name": "Clinic OS",
+  "short_name": "Clinic OS",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#134E4A",
+  "theme_color": "#0F766E",
+  "description": "Multi-clinic doctor management for SuperAdmin, doctors, staff, patients, and inventory.",
+  "orientation": "portrait-primary",
+  "prefer_related_applications": false,
+  "icons": [
+    {
+      "src": "icons/Icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/Icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/Icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/Icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

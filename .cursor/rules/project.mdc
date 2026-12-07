@@ -1,0 +1,16 @@
+---
+description: Clinic OS product rules
+alwaysApply: true
+---
+
+# Project rules
+
+- Read `docs/SPEC.md` before changing product behavior.
+- Single Flutter codebase for web, Android, and iOS. Do not add a second web framework.
+- Roles: SuperAdmin (platform), ClinicAdmin, Doctor, AssistantDoctor, Compounder, Staff. Tenant isolation is mandatory — clinic users never see another clinic’s data.
+- SuperAdmin creates clinics + clinic admin credentials, toggles clinic feature flags, and activates/deactivates clinics and clinic admins.
+- Patients register by mobile number via Compounder or other assigned staff. They do not self-register in v1.
+- Prescribing from inventory must decrement stock. Medical-store source must not. Show low-stock alerts when quantity <= minStock.
+- Hide and reject disabled clinic features (inventory, appointments, prescriptions, patientHistory, staffManagement).
+- v1 persistence is the in-memory store + shared_preferences. Keep repository-style methods on `ClinicStore` so a remote API can replace it later.
+- Web deploy is a static Flutter build on Vercel (`build/web`). Do not assume Vercel can compile Flutter.
