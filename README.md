@@ -18,20 +18,20 @@ flutter run                    # iOS / Android simulator
 
 ## Deploy web to Vercel
 
-Keep **Root Directory** as the repo root (`.`). In Vercel project settings:
-
-- Framework Preset: **Other**
-- Build Command: `bash vercel-build.sh`
-- Output Directory: `build/web`
-- Install Command: `echo Skipping npm install`
-
-Turn **off** “Override” on those fields so `vercel.json` is used. A 404 / “This page doesn’t exist” means Vercel served the source instead of `build/web`.
-
-The first deploy clones the Flutter SDK and can take several minutes. Then Redeploy.
-
-Local alternative:
+Vercel does not compile Flutter. The compiled site is `public/` plus a root `index.html`. After Dart changes, refresh that output, then push:
 
 ```bash
-flutter build web --release --base-href /
-npx vercel deploy build/web --prod
+bash tool/sync_vercel_web.sh
+git add public index.html
+git commit -m "Update Vercel web build"
+git push
 ```
+
+In the Vercel project:
+
+- Root Directory: **empty / `.`**
+- Framework Preset: **Other**
+- Build Command: **leave empty** (uncheck Override)
+- Output Directory: **leave empty** (uncheck Override)
+
+Redeploy. Open `https://<project>.vercel.app` — you should see Clinic OS sign-in.
