@@ -98,11 +98,13 @@ class AppShell extends ConsumerWidget {
     );
 
     final bar = AppBar(
-      toolbarHeight: user?.role == UserRole.superAdmin ? kToolbarHeight : 72,
-      title: user?.role == UserRole.superAdmin
-          ? const Text('Platform')
-          : ClinicSessionPicker(store: store),
+      title: Text(user?.role == UserRole.superAdmin ? 'Platform' : 'Clinic OS'),
       actions: [
+        if (user != null && user.role != UserRole.superAdmin)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+            child: ClinicSessionPicker(store: store),
+          ),
         if (user?.role == UserRole.doctor)
           IconButton(
             tooltip: 'Add clinic location',
@@ -195,34 +197,78 @@ class ClinicSessionPicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final clinics = store.myClinics.where((c) => c.isActive).toList();
-    final currentId = store.currentClinic?.id;
-    final value = clinics.any((c) => c.id == currentId) ? currentId : null;
+    final current = store.currentClinic;
+    final currentId = current?.id;
 
-    return InputDecorator(
-      decoration: const InputDecoration(
-        labelText: 'Select clinic',
-        isDense: true,
-        filled: true,
-        fillColor: AppColors.tealSoft,
-        contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<String>(
-          isDense: true,
-          isExpanded: true,
-          value: value,
-          hint: const Text('Select clinic'),
-          items: [
-            for (final c in clinics)
-              DropdownMenuItem(
-                value: c.id,
-                child: Text(c.name, overflow: TextOverflow.ellipsis),
+    return PopupMenuButton<String>(
+      tooltip: 'Select clinic',
+      offset: const Offset(0, 40),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      onSelected: (id) {
+        if (id == store.sessionClinicId) return;
+        store.selectClinic(id);
+      },
+      itemBuilder: (context) => [
+        const PopupMenuItem<String>(
+          enabled: false,
+          height: 32,
+          child: Text(
+            'Select clinic',
+            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.muted),
+          ),
+        ),
+        for (final c in clinics)
+          PopupMenuItem(
+            value: c.id,
+            child: Row(
+              children: [
+                Icon(
+                  c.id == currentId ? Icons.check_circle : Icons.location_on_outlined,
+                  size: 18,
+                  color: c.id == currentId ? AppColors.teal : AppColors.muted,
+                ),
+                const SizedBox(width: 10),
+                Flexible(
+                  child: Text(
+                    c.name,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontWeight: c.id == currentId ? FontWeight.w700 : FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: AppColors.tealSoft,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: const Color(0xFF99F6E4)),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(10, 6, 8, 6),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.location_on_outlined, size: 16, color: AppColors.tealDark),
+              const SizedBox(width: 6),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 148),
+                child: Text(
+                  current?.name ?? 'Select clinic',
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.tealDark,
+                  ),
+                ),
               ),
-          ],
-          onChanged: (id) {
-            if (id == null || id == store.sessionClinicId) return;
-            store.selectClinic(id);
-          },
+              const Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: AppColors.tealDark),
+            ],
+          ),
         ),
       ),
     );

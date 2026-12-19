@@ -49,8 +49,7 @@ void main() {
     await _launch(tester);
     await _signIn(tester, '9822222222', 'Doctor@123');
     expect(find.textContaining('Sunrise Clinic'), findsWidgets);
-    expect(find.text('Select clinic'), findsWidgets);
-    expect(find.byType(DropdownButton<String>), findsWidgets);
+    expect(find.byTooltip('Select clinic'), findsOneWidget);
     expect(find.text('Diagnose & prescribe'), findsOneWidget);
     expect(find.text('Add location'), findsOneWidget);
   });
