@@ -17,12 +17,15 @@ Platform operator. Not tied to a clinic.
 
 ### 2. Doctor
 
-Belongs to one clinic. Account is created by clinic Admin (seeded on a demo clinic).
+Account is created by clinic Admin (seeded on a demo clinic). One doctor login can own **multiple clinic locations**.
 
-- Create employee profiles: Compounder, Assistant Doctor, or other staff assigned by the doctor/admin.
+- Sign in once and switch the active location in the app bar. Patients, staff, appointments, inventory, and prescriptions are isolated per location.
+- Add another clinic at a different address. Feature flags copy from the current location; SuperAdmin can still change them later.
+- Staff created at location A cannot operate location B. The doctor appears on every location they own.
+- Create employee profiles: Compounder, Assistant Doctor, or other staff assigned to the **active** location.
 - Change login credentials (email, phone, password) of employee profiles they created.
-- Diagnose a patient: record disease, remedies, and clinical notes.
-- Prescribe medicine from clinic inventory (quantity decremented) **or** from an external medical store (inventory unchanged).
+- Diagnose a patient: record disease, remedies, and clinical notes — only patients of the active location.
+- Prescribe medicine from that location’s inventory (quantity decremented) **or** from an external medical store (inventory unchanged).
 - Cannot prescribe from inventory when the item is out of stock; must use medical store or another item.
 
 ### 3. Patient
@@ -63,7 +66,7 @@ Clinic operator created by SuperAdmin.
 | --- | --- | --- |
 | SuperAdmin | Platform | Clinics, clinic admins, feature flags, activate/deactivate |
 | ClinicAdmin | One clinic | Staff, doctors, dashboard, all enabled clinic features |
-| Doctor | One clinic | Staff they create, diagnose, prescribe, patients, appointments |
+| Doctor | One login, many locations | Switch location, add location, staff they create at the active location, diagnose, prescribe, patients, appointments |
 | AssistantDoctor | One clinic | Register patients, inventory, schedule appointments, assist diagnosis |
 | Compounder | One clinic | Register patients, inventory, schedule appointments |
 | Staff | One clinic | Register patients, schedule appointments (inventory if granted by clinic feature) |
@@ -91,7 +94,7 @@ Disabled features are hidden in navigation and rejected in the store.
 
 ## Data rules
 
-- Tenant isolation: clinic users only see their clinic’s patients, stock, appointments, and staff.
+- Tenant isolation: clinic users only see their **active clinic’s** patients, stock, appointments, and staff. A doctor with several locations still cannot mix data across them.
 - SuperAdmin sees all clinics; does not treat patients.
 - Patient mobile is unique **within a clinic**.
 - Prescription source is either `inventory` (decrements stock) or `medicalStore` (no stock change).

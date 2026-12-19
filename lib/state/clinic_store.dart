@@ -12,6 +12,7 @@ const _uuid = Uuid();
 class ClinicStore extends ChangeNotifier {
   bool ready = false;
   String? sessionUserId;
+  String? sessionClinicId;
 
   List<Clinic> clinics = [];
   List<AppUser> users = [];
@@ -26,10 +27,21 @@ class ClinicStore extends ChangeNotifier {
   }
 
   Clinic? get currentClinic {
-    final id = currentUser?.clinicId;
+    final id = sessionClinicId;
     if (id == null) return null;
     return clinicById(id);
   }
+
+  List<Clinic> get myClinics {
+    final me = currentUser;
+    if (me == null) return const [];
+    return [
+      for (final id in me.clinicIds)
+        if (clinicById(id) != null) clinicById(id)!,
+    ];
+  }
+
+  bool get canAddLocation => currentUser?.role == UserRole.doctor;
 
   FeatureFlags get flags => currentClinic?.features ?? const FeatureFlags(
         inventory: false,
@@ -68,7 +80,7 @@ class ClinicStore extends ChangeNotifier {
   }
 
   List<AppUser> staffOf(String clinicId) =>
-      users.where((u) => u.clinicId == clinicId && u.role != UserRole.superAdmin).toList();
+      users.where((u) => u.belongsToClinic(clinicId) && u.role != UserRole.superAdmin).toList();
 
   List<AppUser> doctorsOf(String clinicId) => staffOf(clinicId)
       .where((u) => u.role == UserRole.doctor || u.role == UserRole.assistantDoctor)
@@ -149,6 +161,7 @@ class ClinicStore extends ChangeNotifier {
 
   Future<void> resetDemo() async {
     sessionUserId = null;
+    sessionClinicId = null;
     _seed();
     await _commit();
   }
@@ -161,19 +174,75 @@ class ClinicStore extends ChangeNotifier {
     if (!match.isActive) {
       throw const AppException('This account is deactivated. Contact SuperAdmin or your clinic admin.');
     }
-    if (match.clinicId != null) {
-      final clinic = clinicById(match.clinicId!);
-      if (clinic == null || !clinic.isActive) {
-        throw const AppException('This clinic is deactivated. Contact SuperAdmin.');
-      }
+    final activeIds = _activeClinicIds(match);
+    if (match.clinicIds.isNotEmpty && activeIds.isEmpty) {
+      throw const AppException('This clinic is deactivated. Contact SuperAdmin.');
     }
     sessionUserId = match.id;
+    sessionClinicId = activeIds.isEmpty ? null : activeIds.first;
     _commit();
   }
 
   void logout() {
     sessionUserId = null;
+    sessionClinicId = null;
     _commit();
+  }
+
+  void selectClinic(String clinicId) {
+    final me = currentUser;
+    if (me == null || !me.belongsToClinic(clinicId)) {
+      throw const AppException('You cannot open this clinic.');
+    }
+    final clinic = clinicById(clinicId);
+    if (clinic == null || !clinic.isActive) {
+      throw const AppException('This clinic is deactivated. Contact SuperAdmin.');
+    }
+    sessionClinicId = clinicId;
+    _commit();
+  }
+
+  Clinic addDoctorLocation({
+    required String name,
+    required String registrationNumber,
+    required String phone,
+    required String email,
+    required String address,
+    required String city,
+    required String state,
+    required String pincode,
+  }) {
+    final me = currentUser;
+    if (me == null || me.role != UserRole.doctor) {
+      throw const AppException('Only a doctor can add another clinic location.');
+    }
+    if (clinics.any((c) => c.email.toLowerCase() == email.trim().toLowerCase())) {
+      throw const AppException('A clinic with this email already exists.');
+    }
+    final clinicId = _uuid.v4();
+    final clinic = Clinic(
+      id: clinicId,
+      name: name.trim(),
+      registrationNumber: registrationNumber.trim(),
+      phone: phone.trim(),
+      email: email.trim().toLowerCase(),
+      address: address.trim(),
+      city: city.trim(),
+      state: state.trim(),
+      pincode: pincode.trim(),
+      status: ClinicStatus.active,
+      features: currentClinic?.features ?? const FeatureFlags(),
+      createdAt: DateTime.now(),
+      ownerDoctorId: me.id,
+    );
+    clinics = [...clinics, clinic];
+    users = [
+      for (final u in users)
+        if (u.id == me.id) u.copyWith(clinicIds: [...u.clinicIds, clinicId]) else u,
+    ];
+    sessionClinicId = clinicId;
+    _commit();
+    return clinic;
   }
 
   ({Clinic clinic, AppUser admin, String password}) createClinic({
@@ -218,7 +287,7 @@ class ClinicStore extends ChangeNotifier {
     );
     final admin = AppUser(
       id: _uuid.v4(),
-      clinicId: clinicId,
+      clinicIds: [clinicId],
       name: adminName.trim(),
       email: loginEmail,
       phone: loginPhone,
@@ -252,8 +321,12 @@ class ClinicStore extends ChangeNotifier {
         else
           c,
     ];
-    if (!active && currentUser?.clinicId == clinicId) {
-      sessionUserId = null;
+    if (!active && sessionClinicId == clinicId) {
+      _ensureSessionClinic();
+      if (sessionClinicId == clinicId || sessionClinicId == null) {
+        sessionUserId = null;
+        sessionClinicId = null;
+      }
     }
     _commit();
   }
@@ -266,7 +339,8 @@ class ClinicStore extends ChangeNotifier {
         // SuperAdmin may deactivate clinic admins; staff is clinic-scoped.
       }
     } else if (currentUser?.role == UserRole.clinicAdmin) {
-      if (target.clinicId != currentUser!.clinicId) {
+      final clinicId = _requireClinicId();
+      if (!target.belongsToClinic(clinicId)) {
         throw const AppException('You can only manage staff in your clinic.');
       }
       if (target.role == UserRole.superAdmin) {
@@ -290,7 +364,8 @@ class ClinicStore extends ChangeNotifier {
     if (me.role == UserRole.superAdmin) {
       return target.role == UserRole.clinicAdmin;
     }
-    if (target.clinicId != me.clinicId) return false;
+    final clinicId = sessionClinicId;
+    if (clinicId == null || !target.belongsToClinic(clinicId)) return false;
     if (me.role == UserRole.clinicAdmin) return true;
     if (me.role == UserRole.doctor) {
       return target.createdBy == me.id || target.id == me.id;
@@ -358,7 +433,7 @@ class ClinicStore extends ChangeNotifier {
     _assertLoginAvailable(email: loginEmail, phone: loginPhone);
     final user = AppUser(
       id: _uuid.v4(),
-      clinicId: currentUser!.clinicId,
+      clinicIds: [_requireClinicId()],
       name: name.trim(),
       email: loginEmail,
       phone: loginPhone,
@@ -384,7 +459,7 @@ class ClinicStore extends ChangeNotifier {
     if (!canRegisterPatient) {
       throw const AppException('You cannot register patients.');
     }
-    final clinicId = currentUser!.clinicId!;
+    final clinicId = _requireClinicId();
     final digits = mobile.replaceAll(RegExp(r'\D'), '');
     if (digits.length != 10) {
       throw const AppException('Enter a 10-digit mobile number.');
@@ -419,7 +494,7 @@ class ClinicStore extends ChangeNotifier {
     if (!canSchedule) {
       throw const AppException('Appointments are not enabled for this clinic.');
     }
-    final clinicId = currentUser!.clinicId!;
+    final clinicId = _requireClinicId();
     final patient = patientById(patientId);
     if (patient == null || patient.clinicId != clinicId) {
       throw const AppException('Patient not found.');
@@ -444,7 +519,7 @@ class ClinicStore extends ChangeNotifier {
     if (!canSchedule) throw const AppException('Appointments are not enabled.');
     appointments = [
       for (final a in appointments)
-        if (a.id == id && a.clinicId == currentUser!.clinicId) a.copyWith(status: status) else a,
+        if (a.id == id && a.clinicId == _requireClinicId()) a.copyWith(status: status) else a,
     ];
     _commit();
   }
@@ -462,7 +537,7 @@ class ClinicStore extends ChangeNotifier {
     if (!canManageInventory) {
       throw const AppException('Inventory is not enabled for this clinic.');
     }
-    final clinicId = currentUser!.clinicId!;
+    final clinicId = _requireClinicId();
     if (inventory.any((i) => i.clinicId == clinicId && i.sku.toLowerCase() == sku.trim().toLowerCase())) {
       throw const AppException('SKU already exists in this clinic.');
     }
@@ -488,7 +563,7 @@ class ClinicStore extends ChangeNotifier {
     if (addQty <= 0) throw const AppException('Quantity must be positive.');
     inventory = [
       for (final i in inventory)
-        if (i.id == itemId && i.clinicId == currentUser!.clinicId)
+        if (i.id == itemId && i.clinicId == _requireClinicId())
           i.copyWith(quantity: i.quantity + addQty)
         else
           i,
@@ -506,7 +581,7 @@ class ClinicStore extends ChangeNotifier {
     if (!canDiagnose) {
       throw const AppException('Only a doctor can diagnose and prescribe in this clinic.');
     }
-    final clinicId = currentUser!.clinicId!;
+    final clinicId = _requireClinicId();
     if (!flags.prescriptions) {
       throw const AppException('Prescriptions are not enabled for this clinic.');
     }
@@ -562,6 +637,37 @@ class ClinicStore extends ChangeNotifier {
     if (currentUser?.role != UserRole.superAdmin) {
       throw const AppException('Only SuperAdmin can do this.');
     }
+  }
+
+  String _requireClinicId() {
+    final me = currentUser;
+    final id = sessionClinicId;
+    if (me == null || id == null || !me.belongsToClinic(id)) {
+      throw const AppException('Select a clinic location first.');
+    }
+    final clinic = clinicById(id);
+    if (clinic == null || !clinic.isActive) {
+      throw const AppException('This clinic is deactivated. Contact SuperAdmin.');
+    }
+    return id;
+  }
+
+  List<String> _activeClinicIds(AppUser user) {
+    return [
+      for (final id in user.clinicIds)
+        if (clinicById(id)?.isActive == true) id,
+    ];
+  }
+
+  void _ensureSessionClinic() {
+    final me = currentUser;
+    if (me == null) {
+      sessionClinicId = null;
+      return;
+    }
+    final active = _activeClinicIds(me);
+    if (sessionClinicId != null && active.contains(sessionClinicId)) return;
+    sessionClinicId = active.isEmpty ? null : active.first;
   }
 
   String _digits(String raw) => raw.replaceAll(RegExp(r'\D'), '');
@@ -626,6 +732,7 @@ class ClinicStore extends ChangeNotifier {
 
   Map<String, dynamic> _toJson() => {
         'sessionUserId': sessionUserId,
+        'sessionClinicId': sessionClinicId,
         'clinics': clinics.map((e) => e.toJson()).toList(),
         'users': users.map((e) => e.toJson()).toList(),
         'patients': patients.map((e) => e.toJson()).toList(),
@@ -636,6 +743,7 @@ class ClinicStore extends ChangeNotifier {
 
   void _fromJson(Map<String, dynamic> json) {
     sessionUserId = json['sessionUserId'] as String?;
+    sessionClinicId = json['sessionClinicId'] as String?;
     clinics = (json['clinics'] as List<dynamic>).map((e) => Clinic.fromJson(e as Map<String, dynamic>)).toList();
     users = (json['users'] as List<dynamic>).map((e) => AppUser.fromJson(e as Map<String, dynamic>)).toList();
     patients = (json['patients'] as List<dynamic>).map((e) => Patient.fromJson(e as Map<String, dynamic>)).toList();
@@ -644,6 +752,7 @@ class ClinicStore extends ChangeNotifier {
     inventory =
         (json['inventory'] as List<dynamic>).map((e) => InventoryItem.fromJson(e as Map<String, dynamic>)).toList();
     diagnoses = (json['diagnoses'] as List<dynamic>).map((e) => Diagnosis.fromJson(e as Map<String, dynamic>)).toList();
+    _ensureSessionClinic();
   }
 
   void _seed() {
@@ -673,6 +782,7 @@ class ClinicStore extends ChangeNotifier {
         status: ClinicStatus.active,
         features: const FeatureFlags(),
         createdAt: now.subtract(const Duration(days: 40)),
+        ownerDoctorId: doctorId,
       ),
       Clinic(
         id: harborId,
@@ -703,7 +813,7 @@ class ClinicStore extends ChangeNotifier {
       ),
       AppUser(
         id: adminId,
-        clinicId: sunriseId,
+        clinicIds: const [sunriseId],
         name: 'Priya Kulkarni',
         email: 'admin@sunrise.clinic',
         phone: '9811111111',
@@ -715,7 +825,7 @@ class ClinicStore extends ChangeNotifier {
       ),
       AppUser(
         id: doctorId,
-        clinicId: sunriseId,
+        clinicIds: const [sunriseId],
         name: 'Dr. Amit Deshmukh',
         email: 'doctor@sunrise.clinic',
         phone: '9822222222',
@@ -727,7 +837,7 @@ class ClinicStore extends ChangeNotifier {
       ),
       AppUser(
         id: assistantId,
-        clinicId: sunriseId,
+        clinicIds: const [sunriseId],
         name: 'Dr. Sneha Joshi',
         email: 'assistant@sunrise.clinic',
         phone: '9833333333',
@@ -739,7 +849,7 @@ class ClinicStore extends ChangeNotifier {
       ),
       AppUser(
         id: compounderId,
-        clinicId: sunriseId,
+        clinicIds: const [sunriseId],
         name: 'Ramesh Patil',
         email: 'compounder@sunrise.clinic',
         phone: '9844444444',
@@ -751,7 +861,7 @@ class ClinicStore extends ChangeNotifier {
       ),
       AppUser(
         id: 'user-harbor-admin',
-        clinicId: harborId,
+        clinicIds: const [harborId],
         name: 'Neha Shah',
         email: 'admin@harbordental.in',
         phone: '9855555555',
@@ -921,5 +1031,6 @@ class ClinicStore extends ChangeNotifier {
     ];
 
     sessionUserId = null;
+    sessionClinicId = null;
   }
 }

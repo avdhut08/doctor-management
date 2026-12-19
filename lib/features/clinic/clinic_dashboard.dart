@@ -96,6 +96,12 @@ class ClinicDashboard extends ConsumerWidget {
                 icon: const Icon(Icons.badge_outlined),
                 label: const Text('Staff profiles'),
               ),
+            if (store.canAddLocation)
+              OutlinedButton.icon(
+                onPressed: () => context.go('/app/locations/new'),
+                icon: const Icon(Icons.add_business_outlined),
+                label: const Text('Add location'),
+              ),
           ],
         ),
         const SizedBox(height: 24),

@@ -196,4 +196,117 @@ void main() {
       throwsA(isA<AppException>()),
     );
   });
+
+  test('doctor adds a second location on the same login with isolated operations', () async {
+    final store = ClinicStore();
+    await store.hydrate();
+    store.login('doctor@sunrise.clinic', 'Doctor@123');
+    final sunriseCount = store.patientsOf('clinic-sunrise').length;
+    expect(sunriseCount, greaterThan(0));
+
+    final location = store.addDoctorLocation(
+      name: 'Sunrise Baner',
+      registrationNumber: 'MH-PUN-20419',
+      phone: '02024459999',
+      email: 'baner@sunrise.clinic',
+      address: '44 Baner Road',
+      city: 'Pune',
+      state: 'Maharashtra',
+      pincode: '411045',
+    );
+
+    expect(store.currentUser?.email, 'doctor@sunrise.clinic');
+    expect(store.currentClinic?.id, location.id);
+    expect(store.myClinics.length, 2);
+    expect(store.patientsOf(location.id), isEmpty);
+    expect(store.inventoryOf(location.id), isEmpty);
+
+    store.registerPatient(
+      name: 'Baner Patient',
+      mobile: '9876543210',
+      age: 30,
+      gender: Gender.male,
+      address: 'Baner',
+    );
+    expect(store.patientsOf(location.id).length, 1);
+    expect(store.patientsOf('clinic-sunrise').length, sunriseCount);
+
+    expect(
+      () => store.diagnose(
+        patientId: 'pat-rahul',
+        disease: 'Cough',
+        remedies: 'Rest',
+        lines: const [
+          PrescriptionLine(
+            medicineName: 'Amoxicillin 250mg',
+            dosage: '1-0-1',
+            duration: '5 days',
+            quantity: 1,
+            source: PrescriptionSource.inventory,
+            inventoryItemId: 'inv-amox',
+          ),
+        ],
+      ),
+      throwsA(isA<AppException>()),
+    );
+
+    store.selectClinic('clinic-sunrise');
+    expect(store.currentClinic?.id, 'clinic-sunrise');
+    expect(store.patientsOf(store.currentClinic!.id).any((p) => p.name == 'Baner Patient'), isFalse);
+
+    store.logout();
+    store.login('doctor@sunrise.clinic', 'Doctor@123');
+    expect(store.myClinics.map((c) => c.name), containsAll(['Sunrise Clinic', 'Sunrise Baner']));
+  });
+
+  test('staff at one location cannot operate another location', () async {
+    final store = ClinicStore();
+    await store.hydrate();
+    store.login('doctor@sunrise.clinic', 'Doctor@123');
+    final location = store.addDoctorLocation(
+      name: 'Sunrise Koregaon',
+      registrationNumber: 'MH-PUN-20420',
+      phone: '02024458888',
+      email: 'koregaon@sunrise.clinic',
+      address: '9 North Main',
+      city: 'Pune',
+      state: 'Maharashtra',
+      pincode: '411001',
+    );
+    store.createStaff(
+      name: 'Koregaon Desk',
+      email: 'desk.koregaon@sunrise.clinic',
+      phone: '9866666666',
+      password: 'StaffPass1',
+      role: UserRole.compounder,
+    );
+    store.logout();
+
+    store.login('compounder@sunrise.clinic', 'Staff@123');
+    expect(store.myClinics.length, 1);
+    expect(store.currentClinic?.id, 'clinic-sunrise');
+    expect(
+      () => store.selectClinic(location.id),
+      throwsA(isA<AppException>()),
+    );
+    expect(
+      () => store.addDoctorLocation(
+        name: 'Not Allowed',
+        registrationNumber: 'X',
+        phone: '02000001111',
+        email: 'x@sunrise.clinic',
+        address: '1',
+        city: 'Pune',
+        state: 'Maharashtra',
+        pincode: '411001',
+      ),
+      throwsA(isA<AppException>()),
+    );
+    store.logout();
+
+    store.login('desk.koregaon@sunrise.clinic', 'StaffPass1');
+    expect(store.currentClinic?.id, location.id);
+    expect(store.patientsOf(store.currentClinic!.id), isEmpty);
+    expect(store.inventoryOf(store.currentClinic!.id), isEmpty);
+  });
 }

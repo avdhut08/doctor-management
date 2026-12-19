@@ -7,7 +7,7 @@ alwaysApply: true
 
 - Read `docs/SPEC.md` before changing product behavior.
 - Single Flutter codebase for web, Android, and iOS. Do not add a second web framework.
-- Roles: SuperAdmin (platform), ClinicAdmin, Doctor, AssistantDoctor, Compounder, Staff. Tenant isolation is mandatory — clinic users never see another clinic’s data.
+- Roles: SuperAdmin (platform), ClinicAdmin, Doctor, AssistantDoctor, Compounder, Staff. Tenant isolation is mandatory — clinic users never see another clinic’s data. A doctor may own multiple locations on one login; operations always use the selected `sessionClinicId`.
 - SuperAdmin creates clinics + clinic admin credentials, toggles clinic feature flags, and activates/deactivates clinics and clinic admins.
 - Users sign in with email or 10-digit phone plus password. Creating an account requires a password and at least one of email or phone.
 - Clinic Admin can change credentials of clinic staff. Doctors can change credentials of profiles they created. SuperAdmin can change clinic admin credentials.

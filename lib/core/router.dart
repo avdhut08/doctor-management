@@ -6,6 +6,7 @@ import '../features/appointments/schedule_page.dart';
 import '../features/auth/login_page.dart';
 import '../features/clinical/diagnose_page.dart';
 import '../features/clinic/clinic_dashboard.dart';
+import '../features/clinic/location_form_page.dart';
 import '../features/inventory/inventory_form_page.dart';
 import '../features/inventory/inventory_page.dart';
 import '../features/patients/patient_history_page.dart';
@@ -39,6 +40,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (loc.startsWith('/app/appointments') && !store.flags.appointments) return '/app';
       if (loc.startsWith('/app/diagnose') && !store.canDiagnose) return '/app';
       if (loc.startsWith('/app/staff') && !store.canManageStaff) return '/app';
+      if (loc.startsWith('/app/locations') && !store.canAddLocation) return '/app';
       return null;
     },
     routes: [
@@ -54,6 +56,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => ClinicDetailPage(clinicId: state.pathParameters['id']!),
           ),
           GoRoute(path: '/app', builder: (context, state) => const ClinicDashboard()),
+          GoRoute(path: '/app/locations/new', builder: (context, state) => const LocationFormPage()),
           GoRoute(path: '/app/patients', builder: (context, state) => const PatientsPage()),
           GoRoute(path: '/app/patients/new', builder: (context, state) => const PatientRegisterPage()),
           GoRoute(

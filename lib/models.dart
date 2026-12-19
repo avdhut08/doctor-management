@@ -86,6 +86,7 @@ class Clinic {
     required this.status,
     required this.features,
     required this.createdAt,
+    this.ownerDoctorId,
   });
 
   final String id;
@@ -100,6 +101,7 @@ class Clinic {
   final ClinicStatus status;
   final FeatureFlags features;
   final DateTime createdAt;
+  final String? ownerDoctorId;
 
   bool get isActive => status == ClinicStatus.active;
 
@@ -114,6 +116,7 @@ class Clinic {
     String? pincode,
     ClinicStatus? status,
     FeatureFlags? features,
+    String? ownerDoctorId,
   }) {
     return Clinic(
       id: id,
@@ -128,6 +131,7 @@ class Clinic {
       status: status ?? this.status,
       features: features ?? this.features,
       createdAt: createdAt,
+      ownerDoctorId: ownerDoctorId ?? this.ownerDoctorId,
     );
   }
 
@@ -144,6 +148,7 @@ class Clinic {
         'status': status.name,
         'features': features.toJson(),
         'createdAt': createdAt.toIso8601String(),
+        'ownerDoctorId': ownerDoctorId,
       };
 
   factory Clinic.fromJson(Map<String, dynamic> json) => Clinic(
@@ -159,13 +164,14 @@ class Clinic {
         status: ClinicStatus.values.byName(json['status'] as String),
         features: FeatureFlags.fromJson(json['features'] as Map<String, dynamic>),
         createdAt: DateTime.parse(json['createdAt'] as String),
+        ownerDoctorId: json['ownerDoctorId'] as String?,
       );
 }
 
 class AppUser {
   const AppUser({
     required this.id,
-    this.clinicId,
+    this.clinicIds = const [],
     required this.name,
     required this.email,
     required this.phone,
@@ -177,7 +183,7 @@ class AppUser {
   });
 
   final String id;
-  final String? clinicId;
+  final List<String> clinicIds;
   final String name;
   final String email;
   final String phone;
@@ -187,10 +193,21 @@ class AppUser {
   final DateTime createdAt;
   final String? createdBy;
 
-  AppUser copyWith({bool? isActive, String? password, String? name, String? phone, String? email}) {
+  String? get clinicId => clinicIds.isEmpty ? null : clinicIds.first;
+
+  bool belongsToClinic(String id) => clinicIds.contains(id);
+
+  AppUser copyWith({
+    bool? isActive,
+    String? password,
+    String? name,
+    String? phone,
+    String? email,
+    List<String>? clinicIds,
+  }) {
     return AppUser(
       id: id,
-      clinicId: clinicId,
+      clinicIds: clinicIds ?? this.clinicIds,
       name: name ?? this.name,
       email: email ?? this.email,
       phone: phone ?? this.phone,
@@ -204,6 +221,7 @@ class AppUser {
 
   Map<String, dynamic> toJson() => {
         'id': id,
+        'clinicIds': clinicIds,
         'clinicId': clinicId,
         'name': name,
         'email': email,
@@ -215,18 +233,29 @@ class AppUser {
         'createdBy': createdBy,
       };
 
-  factory AppUser.fromJson(Map<String, dynamic> json) => AppUser(
-        id: json['id'] as String,
-        clinicId: json['clinicId'] as String?,
-        name: json['name'] as String,
-        email: json['email'] as String,
-        phone: json['phone'] as String,
-        password: json['password'] as String,
-        role: UserRole.values.byName(json['role'] as String),
-        isActive: json['isActive'] as bool,
-        createdAt: DateTime.parse(json['createdAt'] as String),
-        createdBy: json['createdBy'] as String?,
-      );
+  factory AppUser.fromJson(Map<String, dynamic> json) {
+    final ids = <String>[];
+    final rawIds = json['clinicIds'];
+    if (rawIds is List) {
+      ids.addAll(rawIds.map((e) => e.toString()));
+    }
+    final legacy = json['clinicId'] as String?;
+    if (legacy != null && legacy.isNotEmpty && !ids.contains(legacy)) {
+      ids.insert(0, legacy);
+    }
+    return AppUser(
+      id: json['id'] as String,
+      clinicIds: ids,
+      name: json['name'] as String,
+      email: json['email'] as String,
+      phone: json['phone'] as String,
+      password: json['password'] as String,
+      role: UserRole.values.byName(json['role'] as String),
+      isActive: json['isActive'] as bool,
+      createdAt: DateTime.parse(json['createdAt'] as String),
+      createdBy: json['createdBy'] as String?,
+    );
+  }
 }
 
 class Patient {

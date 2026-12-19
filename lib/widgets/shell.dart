@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../core/format.dart';
 import '../core/theme.dart';
 import '../models.dart';
+import '../state/clinic_store.dart';
 import '../state/providers.dart';
 
 class NavItem {
@@ -97,8 +98,16 @@ class AppShell extends ConsumerWidget {
     );
 
     final bar = AppBar(
-      title: Text(user?.role == UserRole.superAdmin ? 'Platform' : (store.currentClinic?.name ?? 'Clinic OS')),
+      title: user?.role == UserRole.doctor
+          ? _ClinicSwitcher(store: store)
+          : Text(user?.role == UserRole.superAdmin ? 'Platform' : (store.currentClinic?.name ?? 'Clinic OS')),
       actions: [
+        if (user?.role == UserRole.doctor)
+          IconButton(
+            tooltip: 'Add clinic location',
+            onPressed: () => context.go('/app/locations/new'),
+            icon: const Icon(Icons.add_business_outlined),
+          ),
         if (low > 0 && store.flags.inventory)
           Padding(
             padding: const EdgeInsets.only(right: 8),
@@ -173,6 +182,54 @@ class AppShell extends ConsumerWidget {
         ),
       ),
       body: child,
+    );
+  }
+}
+
+class _ClinicSwitcher extends StatelessWidget {
+  const _ClinicSwitcher({required this.store});
+
+  final ClinicStore store;
+
+  @override
+  Widget build(BuildContext context) {
+    final clinics = store.myClinics;
+    final current = store.currentClinic;
+    if (clinics.length <= 1) {
+      return Text(current?.name ?? 'Clinic OS');
+    }
+    return PopupMenuButton<String>(
+      tooltip: 'Switch clinic location',
+      onSelected: (id) {
+        if (id == '__add__') {
+          context.go('/app/locations/new');
+          return;
+        }
+        store.selectClinic(id);
+        context.go('/app');
+      },
+      itemBuilder: (context) => [
+        for (final c in clinics)
+          PopupMenuItem(
+            value: c.id,
+            child: Text(
+              c.isActive ? c.name : '${c.name} (inactive)',
+              style: TextStyle(fontWeight: c.id == current?.id ? FontWeight.w800 : FontWeight.w500),
+            ),
+          ),
+        const PopupMenuDivider(),
+        const PopupMenuItem(
+          value: '__add__',
+          child: Text('Add location'),
+        ),
+      ],
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(current?.name ?? 'Select clinic'),
+          const Icon(Icons.expand_more),
+        ],
+      ),
     );
   }
 }

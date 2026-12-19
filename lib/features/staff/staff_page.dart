@@ -68,9 +68,10 @@ class _StaffPageState extends ConsumerState<StaffPage> {
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        const PageHeader(
+        PageHeader(
           title: 'Staff profiles',
-          subtitle: 'Doctors and clinic admins create compounders, assistant doctors, and other employees.',
+          subtitle:
+              'Employees belong to ${store.currentClinic?.name ?? 'this location'} only. Switch clinic to manage another location.',
         ),
         Card(
           child: Padding(
