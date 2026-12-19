@@ -41,6 +41,16 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (loc.startsWith('/app/diagnose') && !store.canDiagnose) return '/app';
       if (loc.startsWith('/app/staff') && !store.canManageStaff) return '/app';
       if (loc.startsWith('/app/locations') && !store.canAddLocation) return '/app';
+      if (loc.startsWith('/app/patients/') && loc != '/app/patients/new') {
+        final id = state.pathParameters['id'];
+        if (id != null && store.patientById(id) == null) return '/app/patients';
+      }
+      if (loc == '/app/diagnose') {
+        final pid = state.uri.queryParameters['patientId'];
+        if (pid != null && pid.isNotEmpty && store.patientById(pid) == null) {
+          return '/app/diagnose';
+        }
+      }
       return null;
     },
     routes: [

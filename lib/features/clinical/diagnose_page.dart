@@ -121,9 +121,10 @@ class _DiagnosePageState extends ConsumerState<DiagnosePage> {
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        const PageHeader(
+        PageHeader(
           title: 'Diagnose & prescribe',
-          subtitle: 'Record disease and remedies. Prescribe from clinic inventory or an outside medical store.',
+          subtitle:
+              'For ${store.currentClinic?.name ?? 'this clinic'} only. Record disease and remedies. Prescribe from this location’s inventory or a medical store.',
         ),
         Card(
           child: Padding(
@@ -132,7 +133,7 @@ class _DiagnosePageState extends ConsumerState<DiagnosePage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 DropdownButtonFormField<String>(
-                  value: patientId,
+                  value: patients.any((p) => p.id == patientId) ? patientId : null,
                   decoration: const InputDecoration(labelText: 'Patient'),
                   items: patients
                       .map((p) => DropdownMenuItem(value: p.id, child: Text('${p.name} · ${p.mobile}')))
@@ -247,7 +248,7 @@ class _MedicineCard extends StatelessWidget {
             const SizedBox(height: 12),
             if (draft.source == PrescriptionSource.inventory && inventoryEnabled)
               DropdownButtonFormField<String>(
-                value: draft.inventoryItemId,
+                value: stock.any((s) => s.id == draft.inventoryItemId) ? draft.inventoryItemId : null,
                 decoration: const InputDecoration(labelText: 'Stock item'),
                 items: stock
                     .map(

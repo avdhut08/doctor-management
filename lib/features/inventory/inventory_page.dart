@@ -23,7 +23,8 @@ class InventoryPage extends ConsumerWidget {
       children: [
         PageHeader(
           title: 'Inventory',
-          subtitle: 'Medicines and equipment. Prescribing from stock reduces quantity. Alerts fire at min stock.',
+          subtitle:
+              'Stock at ${store.currentClinic?.name ?? 'this clinic'} only. Prescribing from this list does not change other locations.',
           action: store.canManageInventory
               ? FilledButton.icon(
                   onPressed: () => context.go('/app/inventory/new'),

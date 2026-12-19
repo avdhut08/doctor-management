@@ -52,13 +52,17 @@ class _SchedulePageState extends ConsumerState<SchedulePage> {
       return;
     }
     try {
-      ref.read(clinicStoreProvider).scheduleAppointment(
-            patientId: patientId!,
-            doctorId: doctorId!,
-            assignedTo: assignedTo,
-            scheduledAt: when,
-            notes: notes.text,
-          );
+      final store = ref.read(clinicStoreProvider);
+      final clinicId = store.currentClinic?.id;
+      if (clinicId == null) return;
+      final atThisClinic = store.staffOf(clinicId).any((s) => s.id == assignedTo);
+      store.scheduleAppointment(
+        patientId: patientId!,
+        doctorId: doctorId!,
+        assignedTo: atThisClinic ? assignedTo : null,
+        scheduledAt: when,
+        notes: notes.text,
+      );
       if (!mounted) return;
       showSnack(context, 'Appointment scheduled');
       context.go('/app/appointments');
@@ -81,7 +85,8 @@ class _SchedulePageState extends ConsumerState<SchedulePage> {
       children: [
         PageHeader(
           title: 'Schedule appointment',
-          subtitle: 'Assign the visit to a compounder or another employee if needed.',
+          subtitle:
+              'Booking at ${store.currentClinic?.name ?? 'this clinic'}. Patients and doctors listed here belong to this location only.',
           action: OutlinedButton(onPressed: () => context.go('/app/appointments'), child: const Text('Cancel')),
         ),
         Card(
@@ -90,7 +95,7 @@ class _SchedulePageState extends ConsumerState<SchedulePage> {
             child: Column(
               children: [
                 DropdownButtonFormField<String>(
-                  value: patientId,
+                  value: patients.any((p) => p.id == patientId) ? patientId : null,
                   decoration: const InputDecoration(labelText: 'Patient'),
                   items: patients
                       .map((p) => DropdownMenuItem(value: p.id, child: Text('${p.name} · ${p.mobile}')))
@@ -99,14 +104,14 @@ class _SchedulePageState extends ConsumerState<SchedulePage> {
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
-                  value: doctorId,
+                  value: doctors.any((d) => d.id == doctorId) ? doctorId : null,
                   decoration: const InputDecoration(labelText: 'Doctor'),
                   items: doctors.map((d) => DropdownMenuItem(value: d.id, child: Text(d.name))).toList(),
                   onChanged: (v) => setState(() => doctorId = v),
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
-                  value: assignedTo ?? '',
+                  value: assignedTo != null && staff.any((s) => s.id == assignedTo) ? assignedTo : '',
                   decoration: const InputDecoration(labelText: 'Assign to employee (optional)'),
                   items: [
                     const DropdownMenuItem(value: '', child: Text('Unassigned')),

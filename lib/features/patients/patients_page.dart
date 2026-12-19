@@ -32,7 +32,8 @@ class _PatientsPageState extends ConsumerState<PatientsPage> {
       children: [
         PageHeader(
           title: 'Patients',
-          subtitle: 'Registered by mobile number. Compounder or assigned staff can add a record.',
+          subtitle:
+              'Patients at ${store.currentClinic?.name ?? 'this clinic'} only. Switch clinic in the header to work on another location.',
           action: store.canRegisterPatient
               ? FilledButton.icon(
                   onPressed: () => context.go('/app/patients/new'),

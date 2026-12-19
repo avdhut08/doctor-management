@@ -18,8 +18,7 @@ class PatientHistoryPage extends ConsumerWidget {
     final patient = store.patientById(patientId);
     if (patient == null) return const Center(child: Text('Patient not found'));
     final history = store.historyOf(patient.id);
-    final visits = store.appointments.where((a) => a.patientId == patient.id).toList()
-      ..sort((a, b) => b.scheduledAt.compareTo(a.scheduledAt));
+    final visits = store.appointmentsForPatient(patient.id);
 
     return ListView(
       padding: const EdgeInsets.all(24),

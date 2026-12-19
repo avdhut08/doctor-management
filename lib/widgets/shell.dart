@@ -98,9 +98,10 @@ class AppShell extends ConsumerWidget {
     );
 
     final bar = AppBar(
-      title: user?.role == UserRole.doctor
-          ? _ClinicSwitcher(store: store)
-          : Text(user?.role == UserRole.superAdmin ? 'Platform' : (store.currentClinic?.name ?? 'Clinic OS')),
+      toolbarHeight: user?.role == UserRole.superAdmin ? kToolbarHeight : 72,
+      title: user?.role == UserRole.superAdmin
+          ? const Text('Platform')
+          : ClinicSessionPicker(store: store),
       actions: [
         if (user?.role == UserRole.doctor)
           IconButton(
@@ -117,7 +118,7 @@ class AppShell extends ConsumerWidget {
               onPressed: () => context.go('/app/inventory'),
             ),
           ),
-        if (user != null)
+        if (user != null && wide)
           Padding(
             padding: const EdgeInsets.only(right: 8),
             child: Center(
@@ -186,49 +187,43 @@ class AppShell extends ConsumerWidget {
   }
 }
 
-class _ClinicSwitcher extends StatelessWidget {
-  const _ClinicSwitcher({required this.store});
+class ClinicSessionPicker extends StatelessWidget {
+  const ClinicSessionPicker({super.key, required this.store});
 
   final ClinicStore store;
 
   @override
   Widget build(BuildContext context) {
-    final clinics = store.myClinics;
-    final current = store.currentClinic;
-    if (clinics.length <= 1) {
-      return Text(current?.name ?? 'Clinic OS');
-    }
-    return PopupMenuButton<String>(
-      tooltip: 'Switch clinic location',
-      onSelected: (id) {
-        if (id == '__add__') {
-          context.go('/app/locations/new');
-          return;
-        }
-        store.selectClinic(id);
-        context.go('/app');
-      },
-      itemBuilder: (context) => [
-        for (final c in clinics)
-          PopupMenuItem(
-            value: c.id,
-            child: Text(
-              c.isActive ? c.name : '${c.name} (inactive)',
-              style: TextStyle(fontWeight: c.id == current?.id ? FontWeight.w800 : FontWeight.w500),
-            ),
-          ),
-        const PopupMenuDivider(),
-        const PopupMenuItem(
-          value: '__add__',
-          child: Text('Add location'),
+    final clinics = store.myClinics.where((c) => c.isActive).toList();
+    final currentId = store.currentClinic?.id;
+    final value = clinics.any((c) => c.id == currentId) ? currentId : null;
+
+    return InputDecorator(
+      decoration: const InputDecoration(
+        labelText: 'Select clinic',
+        isDense: true,
+        filled: true,
+        fillColor: AppColors.tealSoft,
+        contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<String>(
+          isDense: true,
+          isExpanded: true,
+          value: value,
+          hint: const Text('Select clinic'),
+          items: [
+            for (final c in clinics)
+              DropdownMenuItem(
+                value: c.id,
+                child: Text(c.name, overflow: TextOverflow.ellipsis),
+              ),
+          ],
+          onChanged: (id) {
+            if (id == null || id == store.sessionClinicId) return;
+            store.selectClinic(id);
+          },
         ),
-      ],
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(current?.name ?? 'Select clinic'),
-          const Icon(Icons.expand_more),
-        ],
       ),
     );
   }

@@ -19,7 +19,7 @@ Platform operator. Not tied to a clinic.
 
 Account is created by clinic Admin (seeded on a demo clinic). One doctor login can own **multiple clinic locations**.
 
-- Sign in once and switch the active location in the app bar. Patients, staff, appointments, inventory, and prescriptions are isolated per location.
+- Sign in once. The header **Select clinic** control sets the active location. Patients, doctors/staff, appointments, inventory, and prescriptions are isolated to that clinic until the header selection changes.
 - Add another clinic at a different address. Feature flags copy from the current location; SuperAdmin can still change them later.
 - Staff created at location A cannot operate location B. The doctor appears on every location they own.
 - Create employee profiles: Compounder, Assistant Doctor, or other staff assigned to the **active** location.

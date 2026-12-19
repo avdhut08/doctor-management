@@ -228,8 +228,29 @@ void main() {
       gender: Gender.male,
       address: 'Baner',
     );
+    store.createStaff(
+      name: 'Baner Doctor',
+      email: 'baner.doc@sunrise.clinic',
+      phone: '9812345678',
+      password: 'Doctor@123',
+      role: UserRole.doctor,
+    );
+    store.addInventory(
+      name: 'Baner gauze',
+      category: InventoryCategory.equipment,
+      sku: 'EQP-BANER-01',
+      quantity: 40,
+      minStock: 5,
+      unit: 'pcs',
+      price: 15,
+    );
     expect(store.patientsOf(location.id).length, 1);
     expect(store.patientsOf('clinic-sunrise').length, sunriseCount);
+    expect(store.inventoryOf(location.id).map((i) => i.sku), contains('EQP-BANER-01'));
+    expect(store.inventoryOf('clinic-sunrise').map((i) => i.sku), isNot(contains('EQP-BANER-01')));
+    expect(store.staffOf(location.id).any((u) => u.email == 'baner.doc@sunrise.clinic'), isTrue);
+    expect(store.staffOf('clinic-sunrise').any((u) => u.email == 'baner.doc@sunrise.clinic'), isFalse);
+    expect(store.itemById('inv-para'), isNull);
 
     expect(
       () => store.diagnose(
@@ -253,6 +274,9 @@ void main() {
     store.selectClinic('clinic-sunrise');
     expect(store.currentClinic?.id, 'clinic-sunrise');
     expect(store.patientsOf(store.currentClinic!.id).any((p) => p.name == 'Baner Patient'), isFalse);
+    expect(store.inventoryOf(store.currentClinic!.id).map((i) => i.sku), isNot(contains('EQP-BANER-01')));
+    expect(store.staffOf(store.currentClinic!.id).any((u) => u.email == 'baner.doc@sunrise.clinic'), isFalse);
+    expect(store.itemById('inv-para')?.name, 'Paracetamol 500mg');
 
     store.logout();
     store.login('doctor@sunrise.clinic', 'Doctor@123');

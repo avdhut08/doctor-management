@@ -67,14 +67,14 @@ class ClinicStore extends ChangeNotifier {
 
   Patient? patientById(String id) {
     for (final p in patients) {
-      if (p.id == id) return p;
+      if (p.id == id) return _visibleInSession(p.clinicId) ? p : null;
     }
     return null;
   }
 
   InventoryItem? itemById(String id) {
     for (final i in inventory) {
-      if (i.id == id) return i;
+      if (i.id == id) return _visibleInSession(i.clinicId) ? i : null;
     }
     return null;
   }
@@ -99,8 +99,12 @@ class ClinicStore extends ChangeNotifier {
       inventoryOf(clinicId).where((i) => i.isLow).toList();
 
   List<Diagnosis> historyOf(String patientId) =>
-      diagnoses.where((d) => d.patientId == patientId).toList()
+      diagnoses.where((d) => d.patientId == patientId && _visibleInSession(d.clinicId)).toList()
         ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+
+  List<Appointment> appointmentsForPatient(String patientId) =>
+      appointments.where((a) => a.patientId == patientId && _visibleInSession(a.clinicId)).toList()
+        ..sort((a, b) => b.scheduledAt.compareTo(a.scheduledAt));
 
   bool get canDiagnose => currentUser?.role == UserRole.doctor && flags.prescriptions;
 
@@ -499,6 +503,16 @@ class ClinicStore extends ChangeNotifier {
     if (patient == null || patient.clinicId != clinicId) {
       throw const AppException('Patient not found.');
     }
+    final doctor = userById(doctorId);
+    if (doctor == null || !doctor.belongsToClinic(clinicId)) {
+      throw const AppException('Doctor not found at this clinic.');
+    }
+    if (assignedTo != null && assignedTo.isNotEmpty) {
+      final assignee = userById(assignedTo);
+      if (assignee == null || !assignee.belongsToClinic(clinicId)) {
+        throw const AppException('Assigned employee is not at this clinic.');
+      }
+    }
     final appt = Appointment(
       id: _uuid.v4(),
       clinicId: clinicId,
@@ -637,6 +651,12 @@ class ClinicStore extends ChangeNotifier {
     if (currentUser?.role != UserRole.superAdmin) {
       throw const AppException('Only SuperAdmin can do this.');
     }
+  }
+
+  bool _visibleInSession(String clinicId) {
+    final sid = sessionClinicId;
+    if (sid == null) return true;
+    return clinicId == sid;
   }
 
   String _requireClinicId() {

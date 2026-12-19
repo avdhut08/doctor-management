@@ -30,7 +30,8 @@ class ClinicDashboard extends ConsumerWidget {
       children: [
         PageHeader(
           title: 'Good day, ${store.currentUser?.name.split(' ').first ?? ''}',
-          subtitle: '${clinic.name} · ${roleLabel(store.currentUser!.role)}',
+          subtitle:
+              '${clinic.name} · ${roleLabel(store.currentUser!.role)}. Patients, staff, and inventory are only for the clinic selected in the header.',
         ),
         if (low.isNotEmpty)
           Padding(

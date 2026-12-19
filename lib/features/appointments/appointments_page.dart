@@ -22,7 +22,8 @@ class AppointmentsPage extends ConsumerWidget {
       children: [
         PageHeader(
           title: 'Appointments',
-          subtitle: 'Compounder or assigned employee can book a slot for a registered patient.',
+          subtitle:
+              'Visits at ${store.currentClinic?.name ?? 'this clinic'} only. Switch clinic in the header to see another location.',
           action: store.canSchedule
               ? FilledButton.icon(
                   onPressed: () => context.go('/app/appointments/new'),
